@@ -1,522 +1,231 @@
-# Campus BookHub
-
-Campus BookHub is a React, Vite, and TypeScript demo web application for an Entrepreneurship course. It presents a second-hand book exchange, sale, and rental platform for university students.
-
-The project is intentionally frontend-only. Book metadata comes from public APIs, while marketplace actions such as listings, reservations, wishlist items, and dashboard records are stored in the browser using `localStorage`.
-
-## Table of Contents
-
-- [Project Purpose](#project-purpose)
-- [Core Features](#core-features)
-- [Tech Stack](#tech-stack)
-- [How the Application Works](#how-the-application-works)
-- [Routes](#routes)
-- [Data Sources and APIs](#data-sources-and-apis)
-- [Local Storage Data](#local-storage-data)
-- [Business Model](#business-model)
-- [Project Structure](#project-structure)
-- [Getting Started](#getting-started)
-- [Available Scripts](#available-scripts)
-- [Important Implementation Details](#important-implementation-details)
-- [Known Limitations](#known-limitations)
-- [Project Documentation](#project-documentation)
-
-## Project Purpose
-
-University students often buy expensive textbooks that are useful for only one semester. After the semester ends, those books are left unused while other students need the same books at a lower price.
-
-Campus BookHub demonstrates a student-to-student marketplace where students can:
-
-- Search academic and general books.
-- View book metadata and cover images.
-- Create demo sale, rental, or exchange listings.
-- Reserve or swap available books.
-- Track marketplace activity through a simple dashboard.
-- Present the business feasibility of the idea.
-
-This is a university demo project, not a production marketplace.
-
-## Core Features
-
-### Book Search
-
-- Search books by title, author, or ISBN using the Open Library API.
-- Browse subject-based categories such as Computer Science, Business, Mathematics, English, and Education.
-- View book cover images using Open Library cover URLs.
-- Cache repeated searches in `localStorage` to reduce duplicate API calls.
-- Normalize inconsistent API response fields into a consistent frontend book object.
-
-### Book Details
-
-- Fetch detailed book information from Open Library work endpoints.
-- Fetch author data separately when available.
-- Display title, author, estimated price, publish year, ISBN, edition count, subjects, cover image, and description.
-- Allow users to add a book to the wishlist.
-- Link directly into the listing creation flow with the selected book preloaded.
-
-### Marketplace
-
-- Display locally stored demo listings.
-- Filter listings by title, author, listing type, and condition.
-- Reserve available sale or rental listings.
-- Convert completed reservations into demo orders.
-- Mark purchased listings as sold.
-- Calculate and display platform fee estimates.
-
-### Sell, Rent, or Exchange Flow
-
-- Search Open Library for a book before listing it.
-- Select a book to auto-fill title, author, cover, and key fields.
-- Enter seller name, degree program, condition, listing type, price, and pickup location.
-- Save new listings to browser `localStorage`.
-- Support listing types: `Sale`, `Rental`, and `Exchange`.
-
-### Exchange Hub
-
-- Shows only listings with `listingType` set to `Exchange`.
-- Allows students to propose a swap by entering their name and the book they are offering.
-- Records successful swap requests as completed zero-value orders.
-- Marks the exchanged listing as sold after the request is submitted.
-
-### Dashboard
-
-- Reads listings, orders, and wishlist data from `localStorage`.
-- Calculates total listings, available listings, reserved listings, sold listings, rental listings, total sales, platform revenue, and wishlist count.
-- Shows recent completed orders.
-- Displays sold-out books and inventory status.
-
-### Business Information
-
-- Presents the business idea, target customers, problem, solution, revenue model, and marketing plan.
-- Includes startup cost estimates.
-- Includes a SWOT analysis.
-- Reinforces the project as an Entrepreneurship course demo.
-
-## Tech Stack
-
-| Area | Technology |
-| --- | --- |
-| Frontend | React 19 |
-| Language | TypeScript |
-| Build Tool | Vite |
-| Routing | React Router DOM |
-| Styling | Tailwind CSS via `@tailwindcss/vite` |
-| Icons | Lucide React |
-| Book Metadata | Open Library API |
-| Optional eBook API Utility | Gutendex API |
-| Persistence | Browser `localStorage` |
-| Linting | ESLint with TypeScript, React Hooks, and React Refresh rules |
-
-## How the Application Works
-
-1. `src/main.tsx` imports global styles, seeds demo data, and renders the app.
-2. `seedDatabase()` fills `localStorage` with sample listings, orders, and wishlist items when the local data is empty or nearly empty.
-3. `src/App.tsx` defines the route layout with a persistent `Navbar`, routed page content, and `Footer`.
-4. Pages call Open Library for book metadata or read/write marketplace data from `localStorage`.
-5. Business calculations are centralized in `src/utils/businessCalculations.ts`.
-6. Shared UI is implemented in reusable components such as `BookCard`, `ListingCard`, `SearchBar`, `StatCard`, `LoadingSpinner`, and `ErrorMessage`.
-
-## Routes
-
-| Route | Page | Purpose |
-| --- | --- | --- |
-| `/` | `Home` | Hero section, search entry, latest listings, featured books, and call to action |
-| `/search` | `SearchBooks` | Book search and subject browsing |
-| `/book/:workId` | `BookDetails` | Detailed Open Library book view |
-| `/marketplace` | `Marketplace` | Student-created local listings and reservation flow |
-| `/exchange` | `Exchange` | Book swap listings and exchange request flow |
-| `/sell` | `SellBook` | Multi-step listing creation flow |
-| `/dashboard` | `Dashboard` | Local analytics and transaction summary |
-| `/business` | `BusinessInfo` | Business model canvas, startup cost, and SWOT |
-| `/about` | `About` | Project overview, objectives, stack, and demo disclaimer |
-
-## Data Sources and APIs
-
-### Open Library
-
-Open Library is the primary source for book data.
-
-Search endpoint:
-
-```txt
-https://openlibrary.org/search.json?q=QUERY&limit=20
-```
-
-Subject endpoint:
-
-```txt
-https://openlibrary.org/subjects/SUBJECT.json?limit=20
-```
-
-Work details endpoint:
-
-```txt
-https://openlibrary.org/works/WORK_ID.json
-```
-
-Author details endpoint:
-
-```txt
-https://openlibrary.org/authors/AUTHOR_ID.json
-```
-
-Cover URLs:
-
-```txt
-https://covers.openlibrary.org/b/id/COVER_ID-M.jpg
-https://covers.openlibrary.org/b/isbn/ISBN-M.jpg
-```
-
-The Open Library helper lives in:
-
-```txt
-src/api/openLibraryApi.ts
-```
-
-It provides:
-
-- `searchBooks(query, limit)`
-- `getBooksBySubject(subject, limit)`
-- `getCoverUrl(book, size)`
-- `normalizeOpenLibraryBook(book)`
-
-### Gutendex
-
-The project includes a Gutendex API utility for public-domain eBook search:
-
-```txt
-src/api/gutendexApi.ts
-```
-
-Endpoint:
-
-```txt
-https://gutendex.com/books?search=QUERY
-```
-
-Current status: the utility exists, but the current routed pages do not use Gutendex directly.
-
-## Local Storage Data
-
-The project does not use a backend, database server, Firebase, MongoDB, SQL, or CSV files. All demo marketplace data is stored in the browser.
-
-Storage keys are defined in `src/utils/localStorage.ts`:
-
-| Key Constant | Browser Key | Purpose |
-| --- | --- | --- |
-| `KEYS.LISTINGS` | `campus_bookhub_listings` | Sale, rental, and exchange listings |
-| `KEYS.ORDERS` | `campus_bookhub_orders` | Completed reservation and exchange records |
-| `KEYS.WISHLIST` | `campus_bookhub_wishlist` | Saved books |
-| `KEYS.REVIEWS` | `campus_bookhub_reviews` | Reserved for review data |
-
-### Listing Object
-
-```ts
-{
-  id: string;
-  bookKey: string;
-  title: string;
-  author: string;
-  coverUrl: string;
-  sellerName: string;
-  sellerProgram: string;
-  condition: "Like New" | "Good" | "Fair" | "Used" | string;
-  listingType: "Sale" | "Rental" | "Exchange" | string;
-  pricePkr: number;
-  location: string;
-  status: "Available" | "Reserved" | "Sold" | "Rented" | string;
-  createdAt: string;
-}
-```
-
-### Order Object
-
-```ts
-{
-  id: string;
-  listingId: string;
-  buyerName: string;
-  sellerName: string;
-  title: string;
-  orderType: string;
-  amountPkr: number;
-  platformFeePkr: number;
-  status: "Completed" | string;
-  date: string;
-}
-```
-
-Exchange orders may also include:
-
-```ts
-{
-  offeringBook: string;
-}
-```
-
-### Wishlist Object
-
-```ts
-{
-  id: string;
-  bookKey: string;
-  title: string;
-  author: string;
-  coverUrl: string;
-  addedAt: string;
-}
-```
-
-### API Cache Keys
-
-Open Library and Gutendex results are also cached in `localStorage`.
-
-Examples:
-
-```txt
-ol_search_clean code_20
-ol_subject_education_4
-gutendex_search_pride and prejudice
-```
-
-## Business Model
-
-Campus BookHub is modeled as a commission-based peer-to-peer student marketplace.
-
-### Target Customers
-
-- Students who need affordable textbooks.
-- Students who want to sell old books.
-- Students who want to rent books temporarily.
-- Students who prefer swapping books instead of paying.
-- Course presenters who need to demonstrate business feasibility.
-
-### Revenue Model
-
-The platform fee is calculated as 8% of each completed paid order:
-
-```ts
-platformFee = Math.round(amountPkr * 0.08)
-```
-
-This logic is implemented in:
-
-```txt
-src/utils/businessCalculations.ts
-```
-
-Exchange orders have `amountPkr` set to `0` and `platformFeePkr` set to `0`.
-
-### Startup Cost Estimate
-
-The Business Info page presents a simple startup estimate:
-
-| Item | Estimated Cost |
-| --- | ---: |
-| Domain and hosting for one year | Rs. 15,000 |
-| Marketing materials and ads | Rs. 10,000 |
-| Contingency fund | Rs. 5,000 |
-| Total initial cost | Rs. 30,000 |
-
-### Marketing Plan
-
-The project documentation and UI mention:
-
-- WhatsApp groups.
-- Class representatives.
-- Posters.
-- Social media promotion.
-
-## Project Structure
-
-```txt
-campus-bookhub/
-├── public/
-│   ├── favicon.svg
-│   └── icons.svg
-├── src/
-│   ├── api/
-│   │   ├── gutendexApi.ts
-│   │   └── openLibraryApi.ts
-│   ├── assets/
-│   │   ├── hero.png
-│   │   ├── react.svg
-│   │   └── vite.svg
-│   ├── components/
-│   │   ├── BookCard.tsx
-│   │   ├── ErrorMessage.tsx
-│   │   ├── Footer.tsx
-│   │   ├── ListingCard.tsx
-│   │   ├── LoadingSpinner.tsx
-│   │   ├── Navbar.tsx
-│   │   ├── SearchBar.tsx
-│   │   └── StatCard.tsx
-│   ├── data/
-│   │   └── staticBusinessInfo.ts
-│   ├── pages/
-│   │   ├── About.tsx
-│   │   ├── BookDetails.tsx
-│   │   ├── BusinessInfo.tsx
-│   │   ├── Dashboard.tsx
-│   │   ├── Exchange.tsx
-│   │   ├── Home.tsx
-│   │   ├── Marketplace.tsx
-│   │   ├── SearchBooks.tsx
-│   │   └── SellBook.tsx
-│   ├── utils/
-│   │   ├── businessCalculations.ts
-│   │   ├── localStorage.ts
-│   │   └── seedData.ts
-│   ├── App.css
-│   ├── App.tsx
-│   ├── index.css
-│   └── main.tsx
-├── project-technical-docs/
-│   ├── FOCUSED_BUSINESS_AUDIT.md
-│   └── Requirements_of_Business_Model_Website.md
-├── .gitattributes
-├── .gitignore
-├── eslint.config.js
-├── index.html
-├── package.json
-├── package-lock.json
-├── README.md
-├── tsconfig.app.json
-├── tsconfig.json
-├── tsconfig.node.json
-└── vite.config.ts
-```
-
-Generated folders such as `node_modules/` and `dist/` are not part of the source documentation and are ignored by Git.
-
-## Getting Started
+<div align="center">
+  <img src="public/icons.svg" alt="Campus BookHub Logo" width="100" height="100" />
+  <h1>📚 Campus BookHub</h1>
+  <p><strong>A peer-to-peer textbook marketplace and exchange platform for university students.</strong></p>
+
+  <!-- Badges -->
+  <p>
+    <img src="https://img.shields.io/badge/React-19-blue.svg?style=for-the-badge&logo=react" alt="React" />
+    <img src="https://img.shields.io/badge/TypeScript-5.x-blue.svg?style=for-the-badge&logo=typescript" alt="TypeScript" />
+    <img src="https://img.shields.io/badge/Vite-8-purple.svg?style=for-the-badge&logo=vite" alt="Vite" />
+    <img src="https://img.shields.io/badge/Tailwind_CSS-4.x-38B2AC.svg?style=for-the-badge&logo=tailwind-css" alt="Tailwind CSS" />
+  </p>
+</div>
+
+---
+
+## 📖 Table of Contents
+
+- [Project Purpose](#-project-purpose)
+- [Core Features](#-core-features)
+- [Tech Stack](#-tech-stack)
+- [Getting Started](#-getting-started)
+- [How It Works](#-how-it-works)
+- [Data Storage & APIs](#-data-storage--apis)
+- [Business Model](#-business-model)
+- [Project Structure](#-project-structure)
+- [Known Limitations](#-known-limitations)
+- [Documentation](#-documentation)
+
+---
+
+## 🎯 Project Purpose
+
+University students often buy expensive textbooks that are useful for only a single semester. After the term ends, these books are left to gather dust while a new batch of students struggles to afford the same materials.
+
+**Campus BookHub** demonstrates a sustainable, student-to-student marketplace designed for a university **Entrepreneurship course demo**. It allows students to:
+- **Search** for academic and general reading materials.
+- **Sell, Rent, or Exchange** books through local marketplace listings.
+- **Track** all transactions, reservations, and wishlist items in a personal dashboard.
+
+> **Note:** This project is intentionally **frontend-only**. Book metadata is fetched from public APIs (Open Library), and marketplace data is persisted purely in the browser via `localStorage`.
+
+---
+
+## ✨ Core Features
+
+### 🔍 Search & Discovery
+- **Extensive Book Search:** Find books by title, author, or ISBN via the Open Library API.
+- **Subject Browsing:** Filter by categories like Computer Science, Business, Mathematics, English, etc.
+- **Smart Caching:** Repeated searches are cached in `localStorage` to minimize API latency and rate limits.
+- **Rich Book Details:** View cover images, publication year, edition count, and more. Add favorites directly to a personal wishlist.
+
+### 🛍️ The Marketplace
+- **Create Listings:** Easily list a book for **Sale**, **Rental**, or **Exchange**.
+- **Auto-Fill Data:** Select an Open Library book and let the app auto-fill title, author, and cover images.
+- **Dynamic Filtering:** Sort and filter the local marketplace by book title, listing type, and book condition.
+- **Reservation System:** Secure a book listing (reserving it) and convert it into a demo "order."
+
+### 🔄 Exchange Hub
+- **Dedicated Swap Area:** View listings created explicitly for swapping/exchanging.
+- **Propose a Swap:** Users can suggest a swap by submitting the name of the book they are offering.
+- **Zero-Value Orders:** Successful swap requests are seamlessly recorded as completed zero-value transactions.
+
+### 📊 Personal Dashboard
+- **Analytics:** Calculates key metrics—total listings, reserved/sold items, platform revenue, and total sales.
+- **Order History:** Keep track of recent completed orders and wishlist items.
+- **Inventory Overview:** Visualize sold-out books and current active listings.
+
+### 💼 Business Strategy Integration
+- **Pitch Ready:** Dedicated section showcasing the startup business model, target audience, revenue strategies, and marketing plan.
+- **Financial Estimates:** Breakdowns of initial startup costs.
+- **SWOT Analysis:** Strengths, Weaknesses, Opportunities, and Threats are outlined to support course grading requirements.
+
+---
+
+## 🛠️ Tech Stack
+
+| Technology | Role | Version |
+| :--- | :--- | :--- |
+| **React** | UI Library | `v19` |
+| **TypeScript** | Language / Type Safety | `v6.x` |
+| **Vite** | Build Tool & Dev Server | `v8.x` |
+| **React Router** | Client-Side Routing | `v7.x` |
+| **Tailwind CSS** | Styling Engine | `v4.x` |
+| **Lucide React** | Scalable SVG Icons | `v1.17` |
+
+---
+
+## 🚀 Getting Started
+
+Follow these steps to set up the project locally. 
 
 ### Prerequisites
+Make sure you have [Node.js](https://nodejs.org/) installed on your machine.
 
-Install Node.js and npm.
-
-This project already includes a `package-lock.json`, so `npm install` is the expected install command.
-
-### Install Dependencies
+### 1. Clone & Install Dependencies
+Since the project includes a `package-lock.json`, the standard `npm install` command will install exact dependency versions.
 
 ```bash
+# Clone the repository (if applicable)
+# git clone <your-repo-url>
+# cd campus-bookhub
+
+# Install all required packages
 npm install
 ```
 
-### Start Development Server
-
+### 2. Start the Development Server
 ```bash
 npm run dev
 ```
+Vite will instantly launch the app. Open your browser and navigate to `http://localhost:5173/`.
 
-Vite will print a local URL, usually:
-
-```txt
-http://localhost:5173/
-```
-
-### Build for Production
-
+### 3. Build for Production
+To create an optimized production build (with TypeScript checks):
 ```bash
 npm run build
 ```
 
-This runs TypeScript build checks and then creates a production build with Vite.
-
-### Preview Production Build
-
+### 4. Preview the Build
 ```bash
 npm run preview
 ```
 
-## Available Scripts
+---
 
-| Script | Command | Description |
-| --- | --- | --- |
-| `dev` | `vite` | Starts the local development server |
-| `build` | `tsc -b && vite build` | Runs TypeScript build checks and generates production assets |
-| `lint` | `eslint .` | Runs ESLint across the project |
-| `preview` | `vite preview` | Serves the production build locally |
+## 🧠 How It Works
 
-## Important Implementation Details
+1. **Bootstrapping (`src/main.tsx` & `src/utils/seedData.ts`):**
+   Renders the React tree and triggers `seedDatabase()`. If your `localStorage` has fewer than 2 listings, it intelligently populates demo data (including pre-configured listings like *Clean Code* or *Design Patterns* and mock completed orders) to ensure the marketplace isn't empty upon your first visit.
+2. **Routing (`src/App.tsx`):**
+   Defines the application layout. A persistent `Navbar` and `Footer` wrap the dynamically routed page content.
+3. **Data Fetching & Listing Flow (`src/pages/SellBook.tsx`):**
+   Instead of a traditional backend, pages query the Open Library API for book metadata and read/write to `localStorage` for all marketplace activities. For example, listing a book uses a seamless 3-step React form with animated transitions.
+4. **Business Logic (`src/utils/businessCalculations.ts`):**
+   Handles the calculation of platform fees (e.g., 8% commission on sales) and aggregates dashboard statistics.
 
-### Demo Data Seeding
+### Route Map
+- `/` - **Home:** Hero banner, quick search, featured books.
+- `/search` - **Search:** Global book search & subject browsing.
+- `/book/:workId` - **Details:** Deep dive into specific book metadata.
+- `/marketplace` - **Marketplace:** Browse student listings and reserve books.
+- `/exchange` - **Exchange:** The dedicated hub for book swapping.
+- `/sell` - **Sell/List:** The multi-step form to create a new book listing.
+- `/dashboard` - **Dashboard:** Local analytics, sales, and order tracking.
+- `/business` - **Business Info:** Course-required business plans and SWOT.
+- `/about` - **About:** Technical summary and disclaimer.
 
-`src/main.tsx` calls `seedDatabase()` before rendering the app.
+---
 
-The seeding logic lives in:
+## 💾 Data Storage & APIs
 
-```txt
-src/utils/seedData.ts
+### Open Library API
+We use **Open Library** as our sole source of truth for book data.
+- **Search:** `https://openlibrary.org/search.json?q=QUERY&limit=20`
+- **Subjects:** `https://openlibrary.org/subjects/SUBJECT.json?limit=20`
+- **Details:** `https://openlibrary.org/works/WORK_ID.json`
+- **Covers:** `https://covers.openlibrary.org/b/id/COVER_ID-M.jpg`
+
+*(API wrapper located in: `src/api/openLibraryApi.ts`)*
+
+**API Enhancements & Caching:**
+- **Dynamic Pricing Algorithm:** Because Open Library does not provide market prices, the app dynamically generates a mock PKR price (between 400 and 2500 PKR) based on the string length of the book title.
+- **Smart Caching (`localStorage`):** The app aggressively caches API responses using keys like `ol_search_${query}_${limit}` to prevent redundant network requests and avoid API rate limits.
+
+### Local Storage Schema
+The database is simulated using your browser's `localStorage`. All schema constants live in `src/utils/localStorage.ts`.
+
+| Key | Purpose |
+| :--- | :--- |
+| `campus_bookhub_listings` | Array of listing objects (Sale, Rent, Exchange). |
+| `campus_bookhub_orders` | Array of completed reservations & swaps. |
+| `campus_bookhub_wishlist` | Array of user-saved books. |
+| `ol_search_*` / `gutendex_*` | Cache strings to prevent redundant API calls. |
+
+---
+
+## 💼 Business Model
+
+Designed as a **peer-to-peer commission-based platform**.
+
+- **Revenue Generation:** The platform calculates an estimated **8% fee** on every completed paid order.
+  ```typescript
+  platformFee = Math.round(amountPkr * 0.08)
+  ```
+- **Exchange Fees:** Book swaps process as zero-value transactions (No commission).
+- **Target Audience:** University students seeking affordable materials or attempting to declutter previous semesters' textbooks.
+
+---
+
+## 📁 Project Structure
+
+```text
+campus-bookhub/
+├── public/                    # Static assets (favicons, svgs)
+├── project-technical-docs/    # Original requirements & audit notes
+├── src/
+│   ├── api/                   # External API handlers (Open Library, Gutendex)
+│   ├── assets/                # Local images (hero graphics, logos)
+│   ├── components/            # Reusable React components (Cards, Spinners, Navbar)
+│   ├── data/                  # Hardcoded data (Business models, SWOT)
+│   ├── pages/                 # Routed Page components
+│   ├── utils/                 # Helpers (LocalStorage, Seed Data, Calculations)
+│   ├── App.tsx                # Main Router layout
+│   ├── index.css              # Tailwind entry point
+│   └── main.tsx               # App entry and data seeder
+├── package.json
+├── vite.config.ts
+└── README.md                  # You are here!
 ```
 
-It inserts sample listings, completed orders, and wishlist items when:
+---
 
-- There are fewer than two existing listings.
-- There are no existing orders.
+## ⚠️ Known Limitations
 
-This makes the dashboard and marketplace useful immediately after opening the app.
+Because this is an **educational frontend demo**, several simulated features have natural limitations:
+1. **No Backend or Database:** Data lives in your browser. Clearing cookies/storage will reset the app.
+2. **Mocked Workflows:** There is no real authentication (login/signup), payment gateway, or live chat.
+3. **API Rate Limits:** Relying on public APIs means heavy, rapid usage could be temporarily throttled by the provider.
+4. **Estimated Pricing:** Open Library does not return market prices. The app generates a mock PKR price based on title strings so books are listable in the demo. (e.g., price = 400 + (title length * 75) % 2100).
 
-### Price Estimation
+---
 
-Open Library does not provide marketplace prices. The app generates a mock PKR price in `normalizeOpenLibraryBook()` based on the title length. This makes API books listable in the demo marketplace flow.
+## 📚 Documentation
 
-### Dashboard Calculations
+For an in-depth view into the project's original requirements, grading criteria, and technical audits, check the `./project-technical-docs/` folder:
+- `Requirements_of_Business_Model_Website.md`
+- `FOCUSED_BUSINESS_AUDIT.md`
 
-Dashboard stats are derived from local data only. The main calculations are:
-
-- Total listings.
-- Available, reserved, and sold listings.
-- Rental listings.
-- Completed orders.
-- Total sales.
-- Platform revenue.
-- Wishlist count.
-
-Only orders with `status === "Completed"` contribute to sales and revenue.
-
-### UI Styling
-
-The active styling entry is:
-
-```txt
-src/index.css
-```
-
-It imports Tailwind CSS, defines base body styles, sets a shared `.container` max width, and customizes scrollbars.
-
-`src/App.css` still contains starter-template CSS and is not imported by the current app entry.
-
-### Navigation
-
-The desktop navbar includes links for Home, Search, Marketplace, Exchange, Sell, Dashboard, and Business. A mobile menu button is present, but no mobile dropdown menu has been implemented yet.
-
-## Known Limitations
-
-- There is no real authentication.
-- There is no backend server.
-- There is no real database.
-- There is no real payment gateway.
-- There is no real chat implementation; the Chat button is visual only.
-- Marketplace data is browser-specific because it is stored in `localStorage`.
-- Clearing browser storage resets demo listings, orders, wishlist, API caches, and dashboard data.
-- Gutendex support exists as a utility but is not currently connected to a page.
-- Reviews have a reserved storage key but no complete review UI.
-- The app references `/images/no-cover.png` as a fallback cover path, but the current `public/` folder does not include that image.
-- The HTML title is currently `frontend`; update `index.html` if a production-ready browser title is needed.
-
-## Project Documentation
-
-Additional project notes are stored in:
-
-```txt
-project-technical-docs/
-├── FOCUSED_BUSINESS_AUDIT.md
-└── Requirements_of_Business_Model_Website.md
-```
-
-These files describe the original business requirements, API-only constraints, localStorage data expectations, acceptance criteria, and a focused readiness audit.
-
-## Summary
-
-Campus BookHub is a complete frontend demo for a campus-focused book marketplace business idea. It uses Open Library for real book metadata, localStorage for marketplace simulation, and React pages/components to demonstrate the full user journey from discovery to listing, reservation, exchange, and business analytics.
+---
+*Built as a conceptual demonstration for University Entrepreneurship.*
